@@ -1,5 +1,6 @@
 // Saving and opening files in the browser. Saving uses the system save dialog where the browser offers
 // one, and a download otherwise.
+import { withPrintSize } from './pngSize'
 
 interface SavePicker {
   showSaveFilePicker?: (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<{
@@ -56,7 +57,7 @@ export function pngSize(widthMm: number, heightMm: number, dpi: number): { w: nu
   return { w: px(widthMm), h: px(heightMm), dpi: d }
 }
 
-/** Draw the SVG into a PNG at a given resolution. */
+/** Draw the SVG into a PNG at a given resolution. The file says the resolution it has, so it opens at its real size. */
 export async function svgToPng(svg: string, widthMm: number, heightMm: number, dpi: number): Promise<{ blob: Blob; dpi: number }> {
   const size = pngSize(widthMm, heightMm, dpi)
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
@@ -72,7 +73,7 @@ export async function svgToPng(svg: string, widthMm: number, heightMm: number, d
     ctx.drawImage(img, 0, 0, size.w, size.h)
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
     if (!blob) throw new Error('The PNG could not be made. Try a lower resolution.')
-    return { blob, dpi: size.dpi }
+    return { blob: await withPrintSize(blob, size.dpi), dpi: size.dpi }
   } finally {
     URL.revokeObjectURL(url)
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 2026-12-27
+
+- **PNGs open at their real size.** The file now says how many pixels it has to the inch, so a 12 × 14 in print opens at 12 × 14 in in Illustrator and other programs. Before, the file gave no size, and Illustrator opened it more than four times too big, at 50 × 58 in.
+- A page too big for 300 dpi, such as 1200 × 1400 mm, is still lowered to fit in memory, and its file gives the resolution it really has (131 dpi there), so it opens at its real size too.
+- The picture and the SVG are as before. Checked with PNGs exported from Chrome and from WebKit, the engine Safari uses. There are 186 tests, 6 of them new.
+
 ## 0.3.0 2026-11-16
 
 - A scale bar, in the Text tab. It shows a round distance at the map's true scale, such as 1 mile on a map 7.5 km across, and picks a new length when you zoom (0.5 miles at 3 km). Under a kilometre it counts in metres. Four styles, each shown as a tile as it prints: **Bracket**, one length between two ticks; **Ruler**; **Checkered**, the atlas bar; and **Miles and km**, kilometres above the line and miles below.

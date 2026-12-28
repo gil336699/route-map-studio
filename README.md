@@ -108,7 +108,7 @@ All three print in the text colour, so they add no ink, with lines of 2 pt for l
 | Export | Contents | Units |
 | --- | --- | --- |
 | SVG | The print as shown: one named group per layer, routes, markers, pins with icons, the text, the key, the scale bar, compass and coordinates, and the OpenStreetMap credit. | mm, at real size |
-| PNG | The same, at 300 dpi (3600 × 4200 px for 12 × 14 in). | px |
+| PNG | The same, at 300 dpi (3600 × 4200 px for 12 × 14 in). A page too big for that gets a lower resolution, and the app says so. | px, at real size |
 | Project | The page, the look, every route and pin, as `.route-map.json` (schema `route-map-studio.project`, version 1). The map downloads again when it is opened. | degrees and mm |
 
 ## Controls
