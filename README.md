@@ -36,13 +36,14 @@ In a window under 1500 px wide the status gets a row of its own under the tools,
 
 ## Help in the app
 
-Every control describes itself, with its shortcut, when you hover over it or Tab to it (a click does not pop one up). Unavailable controls say why, for example "A loop needs at least 3 points." A three-step quick start greets first visits, with an example to start from, and **?** lists every shortcut. Clearing or deleting a route, and opening a project over unsaved work, ask first. Undo (⌘Z) takes back any change to a route or a pin, and the status says what it took back.
+Every control describes itself, with its shortcut, when you hover over it or Tab to it (a click does not pop one up). Unavailable controls say why, for example "A loop needs at least 3 points." A three-step quick start greets first visits, with an example to start from, and **?** lists every shortcut. The browser's Back button closes what is open before it leaves. Clearing or deleting a route, and opening a project over unsaved work, ask first. Undo (⌘Z) takes back any change to a route or a pin, and the status says what it took back.
 
 ## Workflow
 
 1. **Place.** Search for a park, a street or a city. Picking a result centres the map and downloads it. Or type the centre and the width on the ground, then press **Download map**.
 2. **Route.** Press **D** and click along the route. Each point joins the last along roads and trails; switch to **Straight** where the map is missing a path. Or press **Import GPX**: in Strava on the web, open the run, then the ⋯ menu, then **Export GPX**. Add more routes with **+ New route**; each gets its own colour and layer.
 3. **Edit.** Still in Draw, drag a point to move it, drag the line (or a +) to add a detour, and click a point to remove it. Only the stretches beside the point are drawn again, each the way it was drawn, along the streets or straight. A click on the line itself adds the next point at the end, for a route that goes back the way it came. **[** and **]** step through the points by keyboard, and Delete removes the one picked. An imported GPX track stays exactly as recorded.
+   Or **run it with two fingers**, under Draw: you follow the streets close up, and tapping left, right, left, right (your thumbs on a phone, ← and → on a keyboard) runs along it, 12 m a step. The same foot twice turns at the next corner on that side. **Done** puts the run on the end of the route, with a point at each corner.
 4. **Landmarks.** The Route tab lists what is near the routes: cafés, bakeries, ice cream, bars and breweries, restaurants, museums, monuments, sights, parks, bridges, stadiums, stations, water and restrooms. Tick the ones to show; each comes in with its own icon. Press **P** and click for a pin of your own, such as the club's meeting point or a company's office, and pick its icon from 41, or set it to **Text only** for a street name.
 5. **Look.** Pick a starting look. For screen printing, set **Inks** to 1, 2 or 3: every colour is mapped onto that many inks, and the shirt shows through as the background. Adjust the layers, line weights, frame and detail.
 6. **Text.** Type the club name and a subtitle. Turn on **Big number** for a race-shirt distance like 13.1, typed or taken from the route, and **Show a key** to name the icons ("Coffee stops"). Add a **Scale bar**, a **Compass** and the **Coordinates**, pick a style for each from tiles that show it as it prints, and pick where they go: a corner of the map, or the text band.
@@ -122,7 +123,8 @@ All three print in the text colour, so they add no ink, with lines of 2 pt for l
 | Points on the map (Draw) | Drag to move; drag the line or a + to add a detour; click, then **Remove point** or Delete, to take one out; click a + to add a point on the line. |
 | Undo, Redo | Take back, or make again, the last change to a route or a pin. |
 | Close loop, Clear | Join the end back to the start, or remove every point of the selected route. |
-| Fit | Moves and zooms the map so every route fits the page. |
+| Run it with two fingers | Runs the next stretch of the route from the ground, from its end or from the middle of the map. **Left** and **Right** are the feet; the same foot twice leans that way for the next corner and the other foot twice straightens up. **Turn round** goes the other way. **Step back** takes back the last step or turn. **Done** keeps the run, as one change for Undo. |
+| Fit | Moves and zooms the map so every route fits the page. A route wider than 40 km does not fit, and the app says so. |
 | Landmarks | 14 kinds (restaurants off to start), within 100, 200 or 400 m of any route. The list shows the 40 nearest. |
 | Pins | Icon (a dot, text only, or one of 41 in five groups: Running, Food and drink, Places, Getting there, Everyday) and label, printed in capitals. |
 | Starting look | Sets every colour and the layout; keeps your words, routes, pins, units and ink limit. |
@@ -142,7 +144,7 @@ All three print in the text colour, so they add no ink, with lines of 2 pt for l
 | Coordinates | On or off; degrees and minutes, decimal or seconds; the map's centre or the route's start. |
 | Layout | Text below the map or over it (on a plate in the shirt colour); left or centred. |
 | Print size, Units | Presets for shirt backs and fronts, pockets, Letter, A4 and square, or any size; mm, in, pt or px. The map keeps its width on the ground. |
-| OpenStreetMap credit | Small, up the right edge. Turn it off if the credit goes on the shirt's tag. |
+| OpenStreetMap credit | Small, up the right edge. Turn it off only if the credit goes on the shirt's tag. OpenStreetMap's [guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) also ask for the address openstreetmap.org/copyright on clothing or its tag, and a credit on packaging and where it is sold. |
 
 ## Keyboard shortcuts
 
@@ -153,6 +155,7 @@ All three print in the text colour, so they add no ink, with lines of 2 pt for l
 | M or Esc | Move: drag the map |
 | [ and ] | Draw: pick the previous or next point |
 | Delete | Draw: remove the picked point |
+| ← and → | Run it with two fingers: left and right foot. ↑ steps with the next foot, ↓ steps back, Esc is Done |
 | Esc | Let a picked point go |
 | F | Fit the map to the routes |
 | ⌘Z, ⇧⌘Z | Undo and redo changes to routes and pins |
@@ -167,13 +170,14 @@ On the print, scroll or pinch to zoom and drag to move. On a touch screen, one f
 
 The page sends the map engine requests in a Web Worker, so downloading, reading and drawing never freeze the window.
 
-1. **Download.** One Overpass query fetches the streets, paths and trails (leaving out mapped sidewalks and crossings, which double every street), railways, rivers, water, parks, and the landmarks, for the page's area plus a 15 % margin. Landmarks come back as centre points; parks, bridges, stadiums, monuments and stations only with a name, and memorial plaques not at all. Rivers and lakes mapped as multipolygons are stitched into closed rings.
+1. **Download.** One Overpass query fetches the streets, paths and trails (leaving out service roads, and mapped sidewalks and crossings, which double every street), railways, rivers, water, parks, and the landmarks, for the page's area plus a 15 % margin. Landmarks come back as centre points; parks, bridges, stadiums, monuments and stations only with a name, and memorial plaques not at all. Rivers and lakes mapped as multipolygons are stitched into closed rings.
 2. **Route.** The streets, paths and trails (but not motorways) form a graph. A click lands on the nearest point of a street within 200 m, preferring the connected network the previous point is on, and that street is split there, so a point sits exactly where it was clicked. Dijkstra's algorithm finds the shortest way from the previous point. A click farther than 200 m from any street (in a river, say) stays where it was made and joins with a straight line, and the status says so.
 3. **Edit.** Each stretch remembers how it was made: along the streets, straight, or an imported track. Moving, inserting or removing a point draws again only the stretches that meet it, each its own way, so the rest of the route stays exactly as it was. While a point is dragged, the engine works the new route out again on every move (one request at a time, the newest winning) without touching the street graph: the splits a preview makes are taken back at once. Undo keeps the last 200 changes, each naming the one route or pin it touched.
-4. **Draw.** Each feature is projected onto the page in millimetres with a local flat projection, simplified (Douglas-Peucker), clipped to the page, and short lines and small shapes are dropped. The SVG is built as text; the preview shows that same text, so exports hold exactly what the view shows.
-5. **Scale and position.** The projection has one scale across the page, the page width over the width on the ground, so the scale bar is that many millimetres per kilometre times a round length. The scale bar, compass and coordinates are built as shapes and words with a box round each, then stacked in the corner picked, or set in the text band, where each line of text gives room only to what sits beside it.
-6. **Inks.** With an ink limit, colours are mapped onto the inks by role before drawing. As the SVG is written, every ink it uses and the smallest text it sets are noted, so the print check reports what the file really prints.
-7. **Servers.** Each public Overpass server gets 100 s. A busy, slow or broken one passes the download to the next (overpass-api.de, then overpass.private.coffee, then overpass.kumi.systems), and when all are busy the app waits 20 s and goes round once more, as Overpass asks. The status says what is happening, and Stop works at any point.
+4. **Run.** For a run with two fingers, the engine sends the page a flat copy of the street network and the map around it. The runner stands on a street between two of its nodes and moves 12 m a tap; at a corner it takes the way that bends the least, or, when leaning, the way nearest a right angle on that side. It never changes the network. Each corner becomes a point of the route, and the streets between them its stretches, so a run is saved, edited and exported like a drawn route. The code for it (13 KB) loads when it is first opened.
+5. **Draw.** Each feature is projected onto the page in millimetres with a local flat projection, simplified (Douglas-Peucker), clipped to the page, and short lines and small shapes are dropped. The SVG is built as text; the preview shows that same text, so exports hold exactly what the view shows.
+6. **Scale and position.** The projection has one scale across the page, the page width over the width on the ground, so the scale bar is that many millimetres per kilometre times a round length. The scale bar, compass and coordinates are built as shapes and words with a box round each, then stacked in the corner picked, or set in the text band, where each line of text gives room only to what sits beside it.
+7. **Inks.** With an ink limit, colours are mapped onto the inks by role before drawing. As the SVG is written, every ink it uses and the smallest text it sets are noted, so the print check reports what the file really prints.
+8. **Servers.** Each public Overpass server gets 100 s. A busy, slow or broken one passes the download to the next (overpass-api.de, then overpass.private.coffee, then overpass.kumi.systems), and when all are busy the app waits 20 s and goes round once more, as Overpass asks. The status says what is happening, and Stop works at any point.
 
 **Limits, honestly.** The projection is flat, which is accurate to well under 1 % across a city but not across a country. Map data is only as good as OpenStreetMap: a missing footbridge or a path joined to nothing sends routing the long way round, and the app says so with the numbers. Text sizes are estimated for layout, so a very long title or label in a narrow space can still crowd its neighbours.
 
@@ -208,6 +212,7 @@ npm run preview   # serve the production build
 | Folder | What is there |
 | --- | --- |
 | `src/map/` | The engine, plain TypeScript: projection, simplify and clip, OSM parsing, routing graph, routes and route editing, landmarks, pin icons, the scale bar, compass and coordinates, inks and the SVG scene. |
+| `src/foot/` | Run it with two fingers: the runner on the street network, the ground it draws, and its view. |
 | `src/lib/` | Overpass and Nominatim requests, project files, presets and looks, units, print check, files, document helpers, undo and redo, the worker hook, and the card the print shows while it waits for a map. |
 | `src/worker/` | The map engine worker and its messages. |
 | `src/components/` | The interface: viewport, panels, dock, top bar, print check, dialogs, tooltip layer and controls. |

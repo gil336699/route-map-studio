@@ -3,7 +3,7 @@
 import { memoryCache, type MapCache } from '../lib/mapcache'
 import { fetchMap, type FetchOptions } from '../lib/overpass'
 import { printCheck } from '../lib/printcheck'
-import { buildGraph, trial, type Graph } from '../map/graph'
+import { buildGraph, landOn, nearestOnNetwork, trial, type Graph } from '../map/graph'
 import type { ParsedMap } from '../map/osm'
 import { addPoint, closeLoop, editRoute, emptyRoute } from '../map/route'
 import { buildScene, mapFrame } from '../map/scene'
@@ -76,6 +76,18 @@ export function createEngine(fetcher: Fetcher = fetchMap, cache: MapCache = memo
           const run = () => editRoute(req.route, req.op, g)
           const r = req.preview && g ? trial(g, run) : run()
           return { id: req.id, type: 'route', route: r.route, note: r.note, index: r.index }
+        }
+        case 'ground': {
+          const g = graph ?? buildGraph([])
+          // A route's end is on its own street, also when that is a small piece joined to nothing.
+          const own = req.on ? nearestOnNetwork(g, req.p) : null
+          const hit = own && own.d < 3 ? own : landOn(g, req.p, -1)
+          const links: number[] = []
+          g.adj.forEach((list, a) => { for (const e of list) if (e.to > a) links.push(a, e.to) })
+          return {
+            id: req.id, type: 'ground', nodes: Float64Array.from(g.nodes.flat()), links: Int32Array.from(links),
+            start: hit ? { a: hit.a, b: hit.b, q: hit.q } : null, features,
+          }
         }
         case 'route-from-points': {
           let r = emptyRoute()

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 2026-12-29
+
+**New to try: Run it with two fingers**
+
+- In the Route tab, under Draw, **Run it with two fingers** shows the streets close up, in the print's own colours, turned the way you face. Your fingers are the feet: tap left, right, left, right (two thumbs on a phone, ← and → on a keyboard) and you run along the real streets, 12 m a step. The same foot twice turns you at the next corner on that side. Landmarks show their names as you pass, and ↓ takes a step back.
+- Press Done, Esc or Back, and what you ran is part of the route, with a point at each corner to drag. One Undo takes it off. If you never open it, nothing in the app changes.
+
+**Fixed**
+
+- Shortcuts work right after you use a tick box, a switch or a slider. Before, in Chrome, ticking a landmark and pressing ⌘Z did nothing, and D, P and F were dead until you clicked somewhere else.
+- The browser's Back button closes an open dialog. Before, it left the app.
+- A route too long for the widest map (40 km) says that part of it is off the page. Before, it was cut off with no word.
+- Pubs and bars show as **Bars and breweries** in the key. Before, the key called every one of them a brewery.
+- A scale bar of 0.025 miles, on a map about 200 m wide, says 0.025. Before, it said 0.03.
+- With no internet connection, the download says that no map server could be reached. Before, it said they were busy. Stopping a first download no longer says that the map you had is still here.
+- A file that is not a route, such as a watch's .fit file, says so and asks for a GPX. Before, it said the file was not valid JSON.
+- On a phone or a tablet every button, switch and box is at least 44 px high, and text boxes use bigger letters.
+- The notes on the OpenStreetMap credit say what its guidelines ask for on clothing: the address openstreetmap.org/copyright on the print or the tag, and a credit on packaging and where the shirt is sold. The line on the print itself is as before.
+- Small corrections: dark shirts may need a white underbase as one more ink, printers' limits differ, and a long way round can be a path missing from the app's own map.
+
 ## 0.3.1 2026-12-27
 
 - **PNGs open at their real size.** The file now says how many pixels it has to the inch, so a 12 × 14 in print opens at 12 × 14 in in Illustrator and other programs. Before, the file gave no size, and Illustrator opened it more than four times too big, at 50 × 58 in.

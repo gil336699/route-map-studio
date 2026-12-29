@@ -18,6 +18,8 @@ export interface RouteOps {
   undo: () => void
   redo: () => void
   closeLoop: () => void
+  /** Run the next stretch of the route with two fingers. */
+  run: () => void
   clear: () => void
   importRoute: () => void
   fit: () => void
@@ -130,6 +132,8 @@ export function RoutePanel({ doc, selectedId, onSelect, follow, setFollow, hasMa
             disabledReason={selected && canClose(selected.route) ? undefined : selected && routeLine(selected.route).length >= 3 ? 'The loop is already closed.' : 'A loop needs at least 3 points.'}>Close loop</Btn>
           <Btn variant="danger" tip="Remove every point of the selected route." onClick={ops.clear} disabledReason={pointsLeft ? undefined : 'The selected route is already empty.'}>Clear</Btn>
         </div>
+        <Btn className="run-it" tip="Follow the streets close up, one step at a time: your fingers are the feet. It goes on from the end of the route." onClick={ops.run}
+          disabledReason={hasMap ? undefined : 'Download a map first, so there are streets to run on.'}>Run it with two fingers</Btn>
       </Group>
 
       <Group title="Landmarks near the routes" hint={!hasMap ? 'Download a map to find cafés, bakeries, museums, stations, fountains and more.' : !lines.length ? 'Draw a route to see what is along it.'

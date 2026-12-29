@@ -1,6 +1,6 @@
 // Route Map Studio: the workspace. The print fills the window and the controls float in glass around it,
 // in the order a designer works: place, route, look, text, export. The map engine runs in a worker.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import { ConfirmDialog, HelpDialog, QuickStart, type ConfirmState } from './components/Dialogs'
 import { Dock, type Status } from './components/Dock'
 import { ExportPanel } from './components/panels/ExportPanel'
@@ -24,15 +24,19 @@ import { isTyping } from './lib/typing'
 import { useEngine } from './lib/useEngine'
 import { waitingCard } from './lib/waiting'
 import { PLACE_ICON } from './map/places'
-import { emptyRoute, routeFromTrack, type RouteEdit } from './map/route'
+import { emptyRoute, isClosed, routeFromTrack, type RouteEdit } from './map/route'
 import { parseRouteFile } from './map/routefile'
 import { makeProjection } from './map/geo'
-import { mapFrame } from './map/scene'
-import type { LonLat, Pin, Place, Route, RouteItem } from './map/types'
+import { formatDistance, mapFrame } from './map/scene'
+import type { Feature, LonLat, Pin, Place, Route, RouteItem } from './map/types'
 import type { EngineResponse } from './worker/messages'
+import type FootView from './foot/FootView'
+import type { Walk } from './foot/walk'
 
 type Tab = 'place' | 'route' | 'look' | 'text' | 'export'
 type SceneRes = Extract<EngineResponse, { type: 'scene' }>
+type FootViewProps = ComponentProps<typeof FootView>
+const NO_PLACES: Place[] = []
 type LoadedRes = Extract<EngineResponse, { type: 'loaded' }>
 
 const TABS: { id: Tab; label: string; tip: string }[] = [
@@ -51,7 +55,15 @@ const EXAMPLE: LonLat[] = [
   [-75.18211, 39.95], [-75.17938, 39.95501], [-75.17924, 39.96013], [-75.18285, 39.96503],
 ]
 
-const TOO_WIDE = `This route is too long to show whole: the map is at most ${MAX_KM} km wide, so part of the route is off the page.`
+/** A run with two fingers that is on: the runner, the ground, and the view, which is loaded when it is first opened. */
+interface Run {
+  id: string
+  walk: Walk
+  features: Feature[]
+  View: ComponentType<FootViewProps>
+}
+
+const TOO_WIDE = `Not everything fits: the map is at most ${MAX_KM} km wide, so part of a route is off the page.`
 
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'route-map'
 
@@ -272,7 +284,11 @@ export default function App() {
     say(`Redid ${again.change.what}.`)
   })
 
+  /** A run with two fingers that is on, or loading. */
+  const running = useRef<{ end: () => void } | null>(null)
   const onPick = (p: LonLat) => {
+    // A run is on its way: a click meant for the map as it was would end up under it.
+    if (running.current) return
     if (tool === 'pin') {
       const pin: Pin = { id: uid('p'), at: p, label: '', icon: 'star' }
       const index = docRef.current.pins.length
@@ -301,7 +317,7 @@ export default function App() {
   // need closing before the next click could add a point.
   const onEditRoute = (op: RouteEdit) => {
     const id = selected?.id
-    if (id) editPoint(id, op, editWhat[op.kind])
+    if (id && !running.current) editPoint(id, op, editWhat[op.kind])
   }
   const onPreviewEdit = async (op: RouteEdit): Promise<Route | null> => {
     const id = selected?.id
@@ -391,7 +407,49 @@ export default function App() {
     })
   }
 
+  // Running a stretch of the route with two fingers. It goes on from the end of the selected route, or starts
+  // at the middle of the map, and what was run is one change for undo. It holds the line of route edits from
+  // the press on the button until the run is over, so nothing can change the route under the runner.
+  const [run, setRun] = useState<Run | null>(null)
+  const startRun = () => {
+    const id = selected?.id
+    if (!id || running.current) return
+    const over = new Promise<void>((end) => { running.current = { end } })
+    queue(async () => {
+      try {
+        const route = routeOf(id)
+        const last = route.points[route.points.length - 1]
+        const { centerLon, centerLat } = docRef.current.frame
+        const parts = await Promise.all([import('./foot/FootView'), import('./foot/walk')]).catch(() => null)
+        if (!parts) return say('That part of the app could not be loaded. Check your connection, save your project, then reload the page.', 'warn')
+        const g = await call({ type: 'ground', p: last ?? [centerLon, centerLat], on: !!last })
+        if (g.type !== 'ground') return
+        if (!g.start) return say(`No street is within 200 m of the ${last ? 'end of this route' : 'middle of the map'}, so there is nowhere to run from.`, 'warn')
+        const [{ default: View }, { Walk, endHeading }] = parts
+        const walk = new Walk(g, g.start, endHeading(route))
+        setPicked(null)
+        setRun({ id, walk, features: g.features, View })
+        await over
+        const next = walk.addTo(route)
+        if (!next) return
+        setRoute(id, next, 'the stretch you ran')
+        // On a phone the print is above the panel, so bring back into view what the run made.
+        document.querySelector('.stage')?.scrollIntoView({ block: 'start' })
+        const off = !fitsPage(docRef.current.frame, docRef.current.style, docRef.current.routes)
+        say(`You ran ${formatDistance(walk.metres / 1000, docRef.current.style.distance.units).toLowerCase()} in ${walk.steps} steps. ${isClosed(route) ? 'It goes on from the end of the closed loop' : 'It is part of the route now'}, and Undo takes it off.${off ? ' Press Fit to see all of it.' : ''}`)
+      } finally {
+        running.current = null
+      }
+    })
+  }
+  const endRun = () => {
+    if (!run) return
+    setRun(null)
+    running.current?.end()
+  }
+
   const ops: RouteOps = {
+    run: startRun,
     addRoute: () => {
       const d = docRef.current
       const r = nextRoute(d, lookIdOf(d.style, LOOKS) || 'vintage')
@@ -611,13 +669,13 @@ export default function App() {
 
   // Keyboard shortcuts. The handlers change every render, so the listener reads them from a ref.
   const letGoPoint = () => setPicked(null)
-  const keys = useRef({ undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint })
+  const keys = useRef({ undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint, endRun, closeQuickStart })
   useEffect(() => {
-    keys.current = { undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint }
+    keys.current = { undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint, endRun, closeQuickStart }
   })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector('.modal')) return
+      if (document.querySelector('[aria-modal="true"]')) return
       const el = e.target as HTMLElement | null
       const typing = isTyping(el)
       const mod = e.metaKey || e.ctrlKey
@@ -646,15 +704,18 @@ export default function App() {
   }, [])
 
   // Back closes what is open, one thing at a time, before it leaves the app.
-  const layers = useMemo(() => [...(dialog ? [dialog] : []), ...(confirm ? ['confirm'] : [])], [dialog, confirm])
+  const layers = useMemo(() => [...(dialog ? [dialog] : []), ...(confirm ? ['confirm'] : []), ...(run ? ['run'] : [])], [dialog, confirm, run])
   const backSteps = useRef<BackSteps | null>(null)
   useEffect(() => {
     const steps = new BackSteps(window.history, (left) => {
+      if (!left.includes('run')) keys.current.endRun()
       if (!left.includes('confirm')) setConfirm(null)
-      if (!left.includes('help') && !left.includes('quickstart')) setDialog(null)
+      if (!left.includes('help') && !left.includes('quickstart')) keys.current.closeQuickStart()
     })
     const moved = (e: PopStateEvent) => steps.moved(e.state)
     backSteps.current = steps
+    // Closing something steps back in the history, and the browser would scroll to where it was opened.
+    window.history.scrollRestoration = 'manual'
     window.addEventListener('popstate', moved)
     return () => {
       window.removeEventListener('popstate', moved)
@@ -668,13 +729,13 @@ export default function App() {
 
   // Ask before leaving with unsaved changes.
   useEffect(() => {
-    if (!dirty) return
+    if (!dirty && !run) return
     const onLeave = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
+      if (dirty || (run && run.walk.metres > 0)) e.preventDefault()
     }
     window.addEventListener('beforeunload', onLeave)
     return () => window.removeEventListener('beforeunload', onLeave)
-  }, [dirty])
+  }, [dirty, run])
 
   const covered = isCovered(loaded?.bbox ?? null, doc.frame, doc.style)
   const limited = doc.style.inkLimit > 0
@@ -746,6 +807,7 @@ export default function App() {
       {dialog === 'quickstart' ? <QuickStart onExample={showExample} onClose={closeQuickStart} /> : null}
       {dialog === 'help' ? <HelpDialog onClose={() => setDialog(null)} onQuickStart={() => setDialog('quickstart')} /> : null}
       {confirm ? <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} /> : null}
+      {run ? <run.View walk={run.walk} features={run.features} places={loaded?.places ?? NO_PLACES} style={doc.style} routes={doc.routes} index={doc.routes.findIndex((r) => r.id === run.id)} onDone={endRun} /> : null}
       <TooltipLayer />
     </div>
   )

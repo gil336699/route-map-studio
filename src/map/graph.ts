@@ -175,15 +175,20 @@ export function trial<T>(g: Graph, fn: () => T): T {
  * of any piece within SNAP_M; else nowhere (-1), so the click stays where it was made.
  */
 export function locate(g: Graph, p: LonLat, from: number): number {
-  if (!g.nodes.length) return -1
+  const hit = landOn(g, p, from)
+  return hit ? splitAt(g, hit) : -1
+}
+
+/** The spot `locate` picks, found without splitting the street there. */
+export function landOn(g: Graph, p: LonLat, from: number): Hit | null {
+  if (!g.nodes.length) return null
   const big = bigPiece(g)
   const fromComp = from >= 0 ? (g.comp[from] as number) : -1
   const want = fromComp >= 0 ? (i: number) => g.comp[i] === fromComp : (i: number) => (g.compSize[g.comp[i] as number] as number) >= big
   const hit = nearestOnNetwork(g, p, want)
-  if (hit && hit.d <= SNAP_M) return splitAt(g, hit)
+  if (hit && hit.d <= SNAP_M) return hit
   const any = nearestOnNetwork(g, p)
-  if (any && any.d <= SNAP_M) return splitAt(g, any)
-  return -1
+  return any && any.d <= SNAP_M ? any : null
 }
 
 /**
