@@ -148,7 +148,7 @@ export function LookPanel({ doc, edit, onApplyLook, onBuildings }: Props) {
         <Row label="Smallest shape" tip="Parks, ponds and buildings smaller than this on the print are left out.">
           <NumberBox value={doc.detail.minAreaMm2} onCommit={(v) => edit((d) => ({ ...d, detail: { ...d.detail, minAreaMm2: v } }))} min={0} max={500} decimals={1} label="Smallest shape" tip="In square mm on the print." suffix="mm²" />
         </Row>
-        <p className="hint"><Term tip="Each colour is a separate screen at the printer, so the ink count is the cost.">Inks</Term> and line weights are checked on the right.</p>
+        <p className="hint"><Term tip="Each colour is a separate screen at the printer, so the ink count is the cost.">Inks</Term> and line weights are checked in the print check.</p>
       </Group>
     </>
   )

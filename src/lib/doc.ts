@@ -137,6 +137,16 @@ export function fitFrame(frame: Frame, style: Style, routes: RouteItem[], margin
   return { ...frame, centerLon, centerLat, widthKm }
 }
 
+/** Whether every route lies whole on the map the page shows. A route wider than the widest map does not. */
+export function fitsPage(frame: Frame, style: Style, routes: RouteItem[]): boolean {
+  const map = mapFrame(frame, style)
+  const { toMm } = makeProjection(map)
+  return routes.every((r) => routeLine(r.route).every((p) => {
+    const [x, y] = toMm(p)
+    return x >= 0 && x <= map.widthMm && y >= 0 && y <= map.heightMm
+  }))
+}
+
 /** The frame after a drag or zoom: the new centre is a spot on the map shown, in mm, and the zoom factor. */
 export function movedFrame(frame: Frame, shown: Frame, centerMm: [number, number], scale: number): Frame {
   const [centerLon, centerLat] = makeProjection(shown).toLonLat(centerMm[0], centerMm[1])

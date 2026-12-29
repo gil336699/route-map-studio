@@ -490,18 +490,27 @@ kbd { font: 11px var(--font); background: var(--control); border-radius: 5px; pa
   .looks { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* Bigger targets for fingers */
-@media (pointer: coarse) {
-  .btn, .segmented > button, .chip, .place-band { min-height: 40px; }
-  .place-pick { width: 156px; }
-  .place-map { height: 92px; }
-  .place-map .spot { width: 40px; height: 40px; }
-  .btn.icon { width: 40px; }
-  input.switch { width: 52px; height: 32px; }
-  input.switch::after { width: 28px; height: 28px; }
-  input.switch:checked::after { transform: translateX(20px); }
-  .textfield, .select, .numbox { height: 40px; }
-  input.color { width: 36px; height: 36px; }
-}
 .chip.dash { padding: 4px 8px; min-width: 34px; letter-spacing: 0.05em; flex: none; }
 .swatch.shirt.light { color: #1d1d1f; text-shadow: none; }
+/* Bigger targets for fingers: 44 px, and letters big enough that an iPhone does not zoom in to type. */
+@media (pointer: coarse) {
+  .btn, .modal .btn, .segmented > button, .chip, .place-band, .landmark { min-height: 44px; }
+  .btn { min-width: 44px; justify-content: center; }
+  .chip.dash, .point-bubble .btn { min-width: 44px; height: 44px; }
+  .place-pick { width: 168px; }
+  .place-map { height: 100px; }
+  .place-map .spot { width: 44px; height: 44px; }
+  .btn.icon { width: 44px; }
+  input.switch { width: 58px; height: 44px; border: 6px solid transparent; border-width: 6px 0; background-clip: padding-box; }
+  input.switch::after { width: 28px; height: 28px; }
+  input.switch:checked::after { transform: translateX(26px); }
+  .landmark input { width: 24px; height: 24px; }
+  .slider { height: 44px; background-size: 100% 4px; background-position: center; background-repeat: no-repeat; }
+  .slider::-webkit-slider-thumb { width: 28px; height: 28px; }
+  .textfield, .select, .numbox { height: 44px; }
+  .textfield, .select, .numbox input { font-size: 16px; }
+  .icon-pick { height: 44px; min-width: 48px; }
+  .icon-grid { grid-template-columns: repeat(6, 44px); gap: 2px 0; }
+  .icon-cell { width: 44px; height: 44px; }
+  input.color { width: 44px; height: 44px; padding: 4px; }
+}

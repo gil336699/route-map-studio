@@ -101,6 +101,7 @@ export async function fetchMap(b: BBox, buildings: boolean, signal?: AbortSignal
   const body = new URLSearchParams({ data: buildQuery(b, buildings) })
   let lastError = 'Could not reach OpenStreetMap. Check your internet connection.'
   for (let round = 0; round < 2; round++) {
+    let reached = false
     for (let i = 0; i < ENDPOINTS.length; i++) {
       const url = ENDPOINTS[i] as string
       const next = ENDPOINTS[i + 1]
@@ -117,6 +118,7 @@ export async function fetchMap(b: BBox, buildings: boolean, signal?: AbortSignal
         moveOn('could not be reached')
         continue
       }
+      reached = true
       if (res === 'timeout') {
         lastError = 'The map servers took too long to answer. Make the area smaller, or try again later.'
         moveOn('is taking too long')
@@ -148,7 +150,7 @@ export async function fetchMap(b: BBox, buildings: boolean, signal?: AbortSignal
       return parseOverpass(json)
     }
     if (round === 0) {
-      onProgress?.(`Every map server is busy. Trying again in ${Math.round(retryAfterMs / 1000)} s…`)
+      onProgress?.(`${reached ? 'Every map server is busy' : 'No map server could be reached. Check your internet connection'}. Trying again in ${Math.round(retryAfterMs / 1000)} s…`)
       await wait(retryAfterMs, signal)
     }
   }

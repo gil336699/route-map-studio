@@ -12,7 +12,6 @@ const GROUPS: { name: string; items: { id: PinIcon; label: string }[] }[] = [
   { name: 'Plain', items: PLAIN },
   ...ICON_GROUPS.map((g) => ({ name: g, items: ICONS.filter((i) => i.group === g) })),
 ]
-const COLUMNS = 7
 const WIDTH = 290
 const TALL = 430
 
@@ -93,7 +92,10 @@ export function IconPicker({ value, onChange, color, knock, label }: Props) {
 
   // Arrow keys move through the icons: across one at a time, up and down a row.
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLUMNS, ArrowUp: -COLUMNS }[e.key]
+    // Seven icons to a row, six on a touch screen.
+    const grid = pop.current?.querySelector('.icon-grid')
+    const columns = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 7
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[e.key]
     if (!step) return
     const cells = [...(pop.current?.querySelectorAll<HTMLElement>('.icon-cell') ?? [])]
     const at = cells.indexOf(document.activeElement as HTMLElement)

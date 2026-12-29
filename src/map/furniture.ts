@@ -96,10 +96,13 @@ export function scaleParts(v: number): number {
   return lead === 2.5 || lead === 5 ? 5 : 4
 }
 
+/** A length in figures, exact for every round length: 0.025 stays 0.025, not 0.03. */
+const figure = (v: number) => String(Math.round(v * 1000) / 1000)
+
 /** A length as printed: metres below 1 km, otherwise kilometres or miles. */
 function amount(v: number, units: Units): { num: string; unit: string; metres: boolean } {
-  if (units === 'km' && v < 1) return { num: n(v * 1000), unit: 'M', metres: true }
-  return { num: n(v), unit: units === 'mi' ? 'MI' : 'KM', metres: false }
+  if (units === 'km' && v < 1) return { num: figure(v * 1000), unit: 'M', metres: true }
+  return { num: figure(v), unit: units === 'mi' ? 'MI' : 'KM', metres: false }
 }
 
 export interface ScaleInput {
@@ -120,7 +123,7 @@ type Sketch = ReturnType<typeof sketch>
 function labels(s: Sketch, x0: number, y: number, v: number, len: number, units: Units, size: number) {
   const a = amount(v, units)
   s.text(x0, y, '0', size, 700, 'middle')
-  if (scaleParts(v) % 2 === 0) s.text(x0 + len / 2, y, a.metres ? n((v / 2) * 1000) : n(v / 2), size, 700, 'middle')
+  if (scaleParts(v) % 2 === 0) s.text(x0 + len / 2, y, a.metres ? figure((v / 2) * 1000) : figure(v / 2), size, 700, 'middle')
   // The last number sits over its tick, with the unit after it.
   s.text(x0 + len - wide(a.num, size) / 2, y, `${a.num} ${a.unit}`, size, 700)
 }

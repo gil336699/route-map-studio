@@ -13,12 +13,14 @@ import { Tabs } from './components/Tabs'
 import { TooltipLayer } from './components/Tooltip'
 import { TopBar } from './components/TopBar'
 import { Viewport, type Tool } from './components/Viewport'
-import { applyLook, downloadBox, fitFrame, isCovered, lookIdOf, newDoc, nextRoute, setBuildings, uid, type Doc } from './lib/doc'
+import { BackSteps } from './lib/back'
+import { applyLook, downloadBox, fitFrame, fitsPage, isCovered, lookIdOf, MAX_KM, newDoc, nextRoute, setBuildings, uid, type Doc } from './lib/doc'
 import { emptyHistory, record, stepBack, stepForward, type Change, type History } from './lib/history'
 import { openFile, saveFile, svgToPng } from './lib/files'
 import type { PlaceResult } from './lib/nominatim'
 import { LOOKS, type Look } from './lib/presets'
 import { parseProject, serializeProject } from './lib/project'
+import { isTyping } from './lib/typing'
 import { useEngine } from './lib/useEngine'
 import { waitingCard } from './lib/waiting'
 import { PLACE_ICON } from './map/places'
@@ -48,6 +50,8 @@ const EXAMPLE: LonLat[] = [
   [-75.1785, 39.9645], [-75.17423, 39.96099], [-75.16986, 39.95807], [-75.18349, 39.94897],
   [-75.18211, 39.95], [-75.17938, 39.95501], [-75.17924, 39.96013], [-75.18285, 39.96503],
 ]
+
+const TOO_WIDE = `This route is too long to show whole: the map is at most ${MAX_KM} km wide, so part of the route is off the page.`
 
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'route-map'
 
@@ -205,7 +209,7 @@ export default function App() {
       return 'ok'
     }
     if (res.type === 'error') say(res.message, 'warn')
-    if (res.type === 'cancelled') say('Download stopped. The map you had is still here.')
+    if (res.type === 'cancelled') say(loadedRef.current ? 'Download stopped. The map you had is still here.' : 'Download stopped.')
     return res.type === 'cancelled' ? 'stopped' : 'failed'
   }, [call, say])
 
@@ -336,6 +340,7 @@ export default function App() {
     const f = fitFrame(docRef.current.frame, docRef.current.style, docRef.current.routes)
     if (!f) return say('Draw or import a route first, then fit the map to it.')
     edit((d) => ({ ...d, frame: { ...d.frame, centerLon: f.centerLon, centerLat: f.centerLat, widthKm: f.widthKm } }))
+    if (!fitsPage(f, docRef.current.style, docRef.current.routes)) say(TOO_WIDE, 'warn')
   }
 
 
@@ -379,7 +384,10 @@ export default function App() {
       }))
       setSelectedId(id)
       say(`Imported ${track.length.toLocaleString()} points from ${file.name}${target ? '' : ' into a new route'}.`)
-      if (!isCovered(loadedRef.current?.bbox ?? null, frame, d.style)) void download({ ...d, routes, frame })
+      const wide = !fitsPage(frame, d.style, routes)
+      if (wide) say(TOO_WIDE, 'warn')
+      // The download has news of its own, so the warning is said again after it.
+      if (!isCovered(loadedRef.current?.bbox ?? null, frame, d.style)) void download({ ...d, routes, frame }).then((r) => { if (wide && r === 'ok') say(TOO_WIDE, 'warn') })
     })
   }
 
@@ -611,7 +619,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('.modal')) return
       const el = e.target as HTMLElement | null
-      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+      const typing = isTyping(el)
       const mod = e.metaKey || e.ctrlKey
       const k = e.key.toLowerCase()
       const h = keys.current
@@ -636,6 +644,27 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // Back closes what is open, one thing at a time, before it leaves the app.
+  const layers = useMemo(() => [...(dialog ? [dialog] : []), ...(confirm ? ['confirm'] : [])], [dialog, confirm])
+  const backSteps = useRef<BackSteps | null>(null)
+  useEffect(() => {
+    const steps = new BackSteps(window.history, (left) => {
+      if (!left.includes('confirm')) setConfirm(null)
+      if (!left.includes('help') && !left.includes('quickstart')) setDialog(null)
+    })
+    const moved = (e: PopStateEvent) => steps.moved(e.state)
+    backSteps.current = steps
+    window.addEventListener('popstate', moved)
+    return () => {
+      window.removeEventListener('popstate', moved)
+      steps.stop()
+      backSteps.current = null
+    }
+  }, [])
+  useEffect(() => {
+    backSteps.current?.now(layers)
+  }, [layers])
 
   // Ask before leaving with unsaved changes.
   useEffect(() => {

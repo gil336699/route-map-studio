@@ -61,7 +61,7 @@ export function ExportPanel({ doc, edit, ready, busy, onExportSvg, onExportPng, 
           <Btn tip="Open a saved project. Its map downloads again." shortcut="⌘O" onClick={onOpen}>Open project</Btn>
         </div>
         <Switch label="OpenStreetMap credit" checked={doc.style.text.credit} onChange={(v) => setText({ credit: v })}
-          tip="OpenStreetMap's licence asks for credit. It prints small up the right edge; turn it off if the credit goes on the shirt's tag instead." />
+          tip="OpenStreetMap's licence asks for credit. It prints small up the right edge; turn it off only if the credit goes on the shirt's tag. Put openstreetmap.org/copyright on the tag too, as OpenStreetMap asks for clothing." />
       </Group>
 
       <Group title="In Illustrator">

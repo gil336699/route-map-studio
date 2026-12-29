@@ -81,5 +81,7 @@ export function parseRouteFile(name: string, text: string): LonLat[] {
   if (lower.endsWith('.gpx')) return parseGpx(text)
   if (lower.endsWith('.json') || lower.endsWith('.geojson')) return parseGeoJson(text)
   if (text.trimStart().startsWith('<')) return parseGpx(text)
+  // A watch's .fit file, say, or a zipped one.
+  if (!text.trimStart().startsWith('{')) throw new Error('This file is not a GPX or GeoJSON file. Export the route as GPX, then import that.')
   return parseGeoJson(text)
 }

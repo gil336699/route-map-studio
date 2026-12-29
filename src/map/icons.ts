@@ -81,7 +81,7 @@ export const ICONS: IconInfo[] = [
   { id: 'bakery', label: 'Bakery', group: 'Food and drink', legend: 'Bakeries' },
   { id: 'icecream', label: 'Ice cream', group: 'Food and drink', legend: 'Ice cream' },
   { id: 'food', label: 'Restaurant', group: 'Food and drink', legend: 'Food' },
-  { id: 'beer', label: 'Brewery', group: 'Food and drink', legend: 'Breweries' },
+  { id: 'beer', label: 'Bar or brewery', group: 'Food and drink', legend: 'Bars and breweries' },
   { id: 'bar', label: 'Bar', group: 'Food and drink', legend: 'Bars' },
   { id: 'museum', label: 'Museum', group: 'Places', legend: 'Museums' },
   { id: 'monument', label: 'Monument', group: 'Places', legend: 'Monuments' },

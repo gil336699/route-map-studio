@@ -22,7 +22,7 @@ export function PrintCheckCard({ check, stats, widthMm, heightMm, shirt, inkLimi
     <section className="glass checkcard" aria-label="Print check">
       <div className="check-head">
         <strong>Print check</strong>
-        <span className="ink-count" {...tip('Each ink is a separate screen at the printer. The shirt colour is not counted.')}>{inks.length} ink{inks.length === 1 ? '' : 's'}</span>
+        <span className="ink-count" {...tip('Each ink is a separate screen at the printer. The shirt colour is not counted. A dark shirt may need one more: a white underbase.')}>{inks.length} ink{inks.length === 1 ? '' : 's'}</span>
       </div>
       <Segmented label="Ink limit" value={String(inkLimit) as '0' | '1' | '2' | '3'} onChange={(v) => setInkLimit(Number(v) as Style['inkLimit'])} options={[
         { value: '1', label: '1', tip: 'Hold the print to one ink.' },
