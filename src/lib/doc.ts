@@ -2,7 +2,7 @@
 // so they can be tested.
 import { bboxContains, makeProjection } from '../map/geo'
 import { emptyRoute, routeLine } from '../map/route'
-import { mapFrame } from '../map/scene'
+import { clearArea, mapFrame } from '../map/scene'
 import type { BBox, Frame, LonLat, RouteItem, Style } from '../map/types'
 import { DEFAULT_DETAIL, DEFAULT_FRAME, DEFAULT_STYLE, EXTRA_ROUTE_COLORS, LOOK_ROUTE_COLOR, ONE_INK_LOOKS, type Look } from './presets'
 import type { ProjectState } from './project'
@@ -130,20 +130,32 @@ export function fitFrame(frame: Frame, style: Style, routes: RouteItem[], margin
   const centerLat = (minLat + maxLat) / 2
   const centerLon = (minLon + maxLon) / 2
   const map = mapFrame(frame, style)
-  const aspect = map.widthMm / map.heightMm
+  const area = clearArea(frame, style)
   const wKm = (maxLon - minLon) * 111.32 * Math.cos((centerLat * Math.PI) / 180)
   const hKm = (maxLat - minLat) * 110.574
-  const widthKm = Math.min(MAX_KM, Math.max(0.3, Math.max(wKm, hKm * aspect) * margin))
-  return { ...frame, centerLon, centerLat, widthKm }
+  // How much of the map's width the routes may take: their box in a rectangle, their farthest point in a circle.
+  let need = Math.max(wKm * (map.widthMm / (area.rx * 2)), hKm * (map.widthMm / (area.ry * 2)))
+  if (area.round) {
+    let far = 0
+    for (const [lon, lat] of pts) far = Math.max(far, Math.hypot((lon - centerLon) * 111.32 * Math.cos((centerLat * Math.PI) / 180), (lat - centerLat) * 110.574))
+    // The circle is already smaller than the page, so it needs less room around the route.
+    need = (far * (map.widthMm / area.rx) * 1.12) / margin
+  }
+  const widthKm = Math.min(MAX_KM, Math.max(0.3, need * margin))
+  // With text over the map the clear part is higher than the middle, so the map moves up under it.
+  const upKm = ((map.heightMm / 2 - area.cy) * widthKm) / map.widthMm
+  return { ...frame, centerLon, centerLat: centerLat - upKm / 110.574, widthKm }
 }
 
-/** Whether every route lies whole on the map the page shows. A route wider than the widest map does not. */
+/** Whether every route lies whole on the part of the map that shows. A route wider than the widest map does not. */
 export function fitsPage(frame: Frame, style: Style, routes: RouteItem[]): boolean {
-  const map = mapFrame(frame, style)
-  const { toMm } = makeProjection(map)
+  const a = clearArea(frame, style)
+  const { toMm } = makeProjection(mapFrame(frame, style))
   return routes.every((r) => routeLine(r.route).every((p) => {
     const [x, y] = toMm(p)
-    return x >= 0 && x <= map.widthMm && y >= 0 && y <= map.heightMm
+    const dx = (x - a.cx) / a.rx
+    const dy = (y - a.cy) / a.ry
+    return a.round ? Math.hypot(dx, dy) <= 1 : Math.abs(dx) <= 1 && Math.abs(dy) <= 1
   }))
 }
 

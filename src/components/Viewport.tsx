@@ -114,7 +114,7 @@ export function Viewport({ svg, picFrame, picMap, viewMap, tool, route, selected
     latest.current = { picFrame, picMap, viewMap, tool, onPick, onView, route, selectedPoint, onSelectPoint, onEdit, onPreview }
   })
   // The handle being dragged, where the press started, and the route the drag would make.
-  const grab = useRef<{ g: Grab; id: number; x: number; y: number; moved: boolean } | null>(null)
+  const grab = useRef<{ g: Grab; id: number; x: number; y: number; nowX: number; nowY: number; touch: boolean; moved: boolean } | null>(null)
   const [ghost, setGhost] = useState<{ lines: XY[][]; at: XY; base: Route } | null>(null)
   const previewing = useRef<{ busy: boolean; next: RouteEdit | null }>({ busy: false, next: null })
   // The artboard's width on screen, for handles of a steady screen size.
@@ -316,7 +316,17 @@ export function Viewport({ svg, picFrame, picMap, viewMap, tool, route, selected
     if (e.button !== 0 && e.pointerType === 'mouse') return
     // The point's bubble has buttons of its own.
     if ((e.target as Element).closest?.('.point-bubble')) return
-    if (grab.current) return
+    const held = grab.current
+    if (held) {
+      // A second finger makes it a pinch: let go of the route and zoom from where both fingers are. A palm beside a
+      // pen does not.
+      if (e.pointerType !== 'touch' || !held.touch) return
+      grab.current = null
+      previewing.current.next = null
+      setGhost(null)
+      pointers.current.set(held.id, { x: held.nowX, y: held.nowY })
+      drag.current = { x: held.nowX, y: held.nowY, base: { ...g.current }, moved: true }
+    }
     try {
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     } catch {
@@ -325,7 +335,7 @@ export function Viewport({ svg, picFrame, picMap, viewMap, tool, route, selected
     if (pointers.current.size === 0) {
       const gr = grabAt(e.target, e.clientX, e.clientY)
       if (gr) {
-        grab.current = { g: gr, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+        grab.current = { g: gr, id: e.pointerId, x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY, touch: e.pointerType === 'touch', moved: false }
         return
       }
     }
@@ -343,6 +353,8 @@ export function Viewport({ svg, picFrame, picMap, viewMap, tool, route, selected
     const gr = grab.current
     if (gr) {
       if (e.pointerId !== gr.id) return
+      gr.nowX = e.clientX
+      gr.nowY = e.clientY
       if (!gr.moved && Math.hypot(e.clientX - gr.x, e.clientY - gr.y) > 4) gr.moved = true
       if (gr.moved) preview(gr.g, toLonLat(e.clientX, e.clientY).at)
       return

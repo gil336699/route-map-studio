@@ -19,6 +19,7 @@
   --field-border: rgba(0, 0, 0, 0.12);
   --switch-off: rgba(0, 0, 0, 0.16);
   --accent: #c8102e;
+  --on-accent: #fff;
   --accent-soft: rgba(200, 16, 46, 0.1);
   --warn: #9a4500;
   --ok: #1f7a35;
@@ -49,12 +50,12 @@
     --field-border: rgba(255, 255, 255, 0.14);
     --switch-off: rgba(255, 255, 255, 0.2);
     --accent: #ff4d63;
+    --on-accent: #1d0005;
     --accent-soft: rgba(255, 77, 99, 0.16);
     --warn: #ffb067;
     --ok: #5ad37a;
-    --danger: #ff6b7e;
+    --danger: #ff98a5;
   }
-  .btn.primary { color: #1d0005; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -268,7 +269,7 @@ button, input, select { font: inherit; color: inherit; }
   transition: background 0.15s;
 }
 .btn:hover { background: var(--control-hover); }
-.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.quiet { background: transparent; }
 .btn.quiet:hover { background: var(--control); }
@@ -355,7 +356,7 @@ input.color::-moz-color-swatch { border: 0; border-radius: 50%; }
 .landmarks { max-height: 280px; overflow-y: auto; gap: 0; }
 .landmark { display: flex; align-items: center; gap: 9px; padding: 5px 2px; font-size: 13px; cursor: pointer; border-radius: 8px; }
 .landmark:hover { background: var(--control); }
-.landmark .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.landmark .name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .landmark .dist { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .landmark input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex: none; }
 .icon-svg { display: inline-flex; flex: none; }

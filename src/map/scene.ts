@@ -68,6 +68,30 @@ export function mapFrame(frame: Frame, style: Style): Frame {
   return frame
 }
 
+/** The part of the map a route shows on: inside the frame's shape and above the text over the map. */
+export interface ClearArea {
+  cx: number
+  cy: number
+  /** Half the width and height. For a circle both are its radius. */
+  rx: number
+  ry: number
+  round: boolean
+}
+
+export function clearArea(frame: Frame, style: Style): ClearArea {
+  const { widthMm: w, heightMm: h } = mapFrame(frame, style)
+  const t = style.text
+  // The words over the map sit on a plate that hides what is under it.
+  const words = !!t.title.trim() || !!t.subtitle.trim() || t.stats || t.hero || t.legend
+  const floor = t.show && t.placement === 'over' && words ? h * (1 - BAND) : h
+  const r = (Math.min(w, h) / 2) * 0.94
+  const inset = style.shape === 'rounded' ? Math.min(w, h) * 0.03 : 0
+  const top = style.shape === 'circle' ? h / 2 - r : inset
+  const bottom = Math.min(floor, style.shape === 'circle' ? h / 2 + r : h - inset)
+  const ry = (bottom - top) / 2
+  return { cx: w / 2, cy: (top + bottom) / 2, rx: style.shape === 'circle' ? ry : w / 2 - inset, ry, round: style.shape === 'circle' }
+}
+
 /** Starting font sizes in mm, from the page width. The text block shrinks them to fit. */
 export function textSizes(frame: Frame) {
   return { title: frame.widthMm * 0.075, subtitle: frame.widthMm * 0.03, stats: frame.widthMm * 0.024, small: frame.widthMm * 0.014 }
@@ -444,7 +468,7 @@ const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 &
 
 /** Pick a label spot next to a pin: right, left, above or below, the first that is free and on the page. */
 export function placeLabel(
-  label: string, x: number, y: number, r: number, size: number, rect: { w: number; h: number }, taken: Box[],
+  label: string, x: number, y: number, r: number, size: number, rect: { w: number; h: number; circle?: number }, taken: Box[],
 ): { x: number; y: number; anchor: 'start' | 'end' | 'middle' } {
   const w = textWidth(label, size)
   const gap = r * 1.6
@@ -454,8 +478,13 @@ export function placeLabel(
     { x, y: y - gap - size * 0.25, anchor: 'middle', box: { x0: x - w / 2, y0: y - gap - size, x1: x + w / 2, y1: y - gap } },
     { x, y: y + gap + size * 0.85, anchor: 'middle', box: { x0: x - w / 2, y0: y + gap, x1: x + w / 2, y1: y + gap + size } },
   ]
-  const onPage = (b: Box) => b.x0 >= 0 && b.x1 <= rect.w && b.y0 >= 0 && b.y1 <= rect.h
-  const pick = options.find((o) => onPage(o.box) && !taken.some((t) => overlaps(t, o.box))) ?? options.find((o) => onPage(o.box)) ?? (options[0] as (typeof options)[number])
+  const inCircle = (b: Box) => !rect.circle || [b.x0, b.x1].every((bx) => [b.y0, b.y1].every((by) => Math.hypot(bx - rect.w / 2, by - rect.h / 2) <= (rect.circle as number)))
+  const onRect = (b: Box) => b.x0 >= 0 && b.x1 <= rect.w && b.y0 >= 0 && b.y1 <= rect.h
+  const onPage = (b: Box) => onRect(b) && inCircle(b)
+  // No spot is whole inside the circle: the one that reaches the least far out of it.
+  const reach = (b: Box) => Math.max(...[b.x0, b.x1].flatMap((bx) => [b.y0, b.y1].map((by) => Math.hypot(bx - rect.w / 2, by - rect.h / 2))))
+  const least = () => (rect.circle ? options.filter((o) => onRect(o.box)).sort((a, b) => reach(a.box) - reach(b.box))[0] : undefined)
+  const pick = options.find((o) => onPage(o.box) && !taken.some((t) => overlaps(t, o.box))) ?? options.find((o) => onPage(o.box)) ?? least() ?? (options[0] as (typeof options)[number])
   taken.push(pick.box)
   return { x: pick.x, y: pick.y, anchor: pick.anchor }
 }
@@ -499,6 +528,8 @@ function buildPins(pins: Pin[], toMm: (p: LonLat) => XY, rect: { w: number; h: n
     const r = pinRadius(p.icon ?? 'dot', frame, size)
     if (r > 0) taken.push({ x0: x - r, y0: y - r, x1: x + r, y1: y + r })
   }
+  if (style.text.credit) taken.push(creditBox(frame))
+  const room = { ...rect, ...(style.shape === 'circle' ? { circle: (Math.min(rect.w, rect.h) / 2) * 0.94 } : {}) }
   let out = ''
   for (const p of pins) {
     const [x, y] = toMm(p.at)
@@ -517,7 +548,7 @@ function buildPins(pins: Pin[], toMm: (p: LonLat) => XY, rect: { w: number; h: n
       const r = pinRadius(icon, frame, size)
       out += badge(isBadge(icon) ? icon : 'dot', x, y, r, color, knock, ctx)
       if (label) {
-        const spot = placeLabel(label, x, y, r, size, rect, taken)
+        const spot = placeLabel(label, x, y, r, size, room, taken)
         const anchor = spot.anchor === 'end' ? ' text-anchor="end"' : spot.anchor === 'middle' ? ' text-anchor="middle"' : ''
         out += haloText(`x="${fmt(spot.x)}" y="${fmt(spot.y)}"${anchor} font-family="${FONT}" font-weight="700" font-size="${fmt(size)}"`, label, size, knock, textColor, ctx)
       }
@@ -627,11 +658,14 @@ function buildText(routes: RouteItem[], routeKm: number[], pins: Pin[], frame: F
     items.push(el('hero-unit', x1, baseline, '', 800, unitSize, ` letter-spacing="${fmt(unitSize * 0.1)}"`, unitLabel))
     extent(x1, x1 + textWidth(unitLabel, unitSize) * 1.1)
     let y = top + band * 0.38
+    /** How far down the words beside the number reach. */
+    let low = top
     if (title) {
       const max = Math.min(base.title * 0.62, cap.title * 0.7)
       const size = fit(title, max, avail(y, max))
       items.push(el('title', x1, y, '', 800, size, '', escapeXml(title)))
       extent(x1, x1 + textWidth(title, size))
+      low = y + size * 0.2
       y += Math.min(base.subtitle, cap.subtitle) * 1.6
     }
     if (subtitle) {
@@ -639,6 +673,7 @@ function buildText(routes: RouteItem[], routeKm: number[], pins: Pin[], frame: F
       const size = fit(subtitle, max, avail(y, max), 0.85)
       items.push(el('subtitle', x1, y, '', 500, size, '', escapeXml(subtitle)))
       extent(x1, x1 + textWidth(subtitle, size) * 0.85)
+      low = y + size * 0.22
       y += size * 1.5
     }
     if (legendItems.length) {
@@ -646,7 +681,15 @@ function buildText(routes: RouteItem[], routeKm: number[], pins: Pin[], frame: F
       const ly = Math.min(y + legendBase * 0.4, baseline - unitSize * 1.6)
       const room_ = avail(ly, legendBase)
       const size = w > room_ ? legendBase * (room_ / w) : legendBase
-      items.push(legendAt(x1, Math.min(y + size * 0.4, baseline - unitSize * 1.6), size))
+      const at = Math.min(y + size * 0.4, baseline - unitSize * 1.6)
+      // A badge reaches 0.97 of the size above the line. On a small page that is up in the words: then the key goes
+      // beside the unit, on the bottom line.
+      if (at - size * 0.97 >= low) items.push(legendAt(x1, at, size))
+      else {
+        const lx = x1 + textWidth(unitLabel, unitSize) * 1.1 + W * 0.03
+        const beside = Math.max(W * 0.1, W * 0.94 - lx - room(baseline, legendBase).r)
+        items.push(legendAt(lx, baseline, Math.min(legendBase, legendBase * (beside / w))))
+      }
     }
   } else {
     const center = t.align === 'center'
@@ -833,6 +876,8 @@ export function planFurniture(frame: Frame, style: Style, routes: RouteItem[], r
     // A rounded frame's corners are cut away, so the stack sits further in to stay on the map.
     const short = Math.min(map.widthMm, map.heightMm)
     const m = style.shape === 'rounded' ? Math.max(W * 0.04, short * 0.03 + short * 0.06 * 0.3 + pen.size * 0.6) : W * 0.04
+    // On a small page the credit up the right edge comes further in than the usual margin.
+    const mRight = t.credit ? Math.max(m, W - creditBox(frame).x0 + pen.size * 0.22 + pen.line + 0.6) : m
     // Text over the map covers its bottom fifth, so the bottom corners sit above it.
     const floor = band && t.placement === 'over' ? frame.heightMm * (1 - BAND) : map.heightMm
     const gaps = stack.map((it) => (it.id === 'compass' ? pen.size * 1.6 : pen.size * 0.9))
@@ -843,7 +888,7 @@ export function planFurniture(frame: Frame, style: Style, routes: RouteItem[], r
     const total = heights.reduce((a, b) => a + b, 0) + gaps.slice(0, -1).reduce((a, b) => a + b, 0)
     let y = corner.startsWith('bottom') ? floor - m - total : m
     stack.forEach((it, i) => {
-      plan.pieces.push({ id: it.id, piece: placed(it.build, right ? map.widthMm - m : m, y, right), halo: pen.size * 0.22 })
+      plan.pieces.push({ id: it.id, piece: placed(it.build, right ? map.widthMm - mRight : m, y, right), halo: pen.size * 0.22 })
       y += (heights[i] as number) + (gaps[i] as number)
     })
   }
@@ -911,6 +956,15 @@ export function compassPreviewSvg(style: CompassStyle, ink: string, accent: stri
   return previewSvg(compass(style, 0, 0, PREVIEW_PEN), c, w, h)
 }
 
+const CREDIT = 'MAP DATA © OPENSTREETMAP CONTRIBUTORS'
+
+/** The room the credit takes, up the right edge. */
+function creditBox(frame: Frame): Box {
+  const x = frame.widthMm * 0.982
+  const y = frame.heightMm - frame.widthMm * 0.03
+  return { x0: x - MIN_TEXT_MM * 0.74, y0: y - textWidth(CREDIT, MIN_TEXT_MM) * 1.12, x1: x, y1: y }
+}
+
 /** The OpenStreetMap credit, small and up the right edge, where it never meets the type. */
 function buildCredit(frame: Frame, style: Style, ctx: Ctx): string {
   const size = MIN_TEXT_MM
@@ -919,5 +973,5 @@ function buildCredit(frame: Frame, style: Style, ctx: Ctx): string {
   const color = safeColor(style.text.color, '#111111')
   ctx.use(color)
   ctx.text(size)
-  return `<g id="credit" data-name="OpenStreetMap credit"><text x="${fmt(x)}" y="${fmt(y)}" transform="rotate(-90 ${fmt(x)} ${fmt(y)})" font-family="${FONT}" font-weight="500" font-size="${fmt(size)}" letter-spacing="${fmt(size * 0.08)}" fill="${color}">MAP DATA © OPENSTREETMAP CONTRIBUTORS</text></g>`
+  return `<g id="credit" data-name="OpenStreetMap credit"><text x="${fmt(x)}" y="${fmt(y)}" transform="rotate(-90 ${fmt(x)} ${fmt(y)})" font-family="${FONT}" font-weight="500" font-size="${fmt(size)}" letter-spacing="${fmt(size * 0.08)}" fill="${color}">${CREDIT}</text></g>`
 }

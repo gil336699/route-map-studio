@@ -525,8 +525,12 @@ export default function App() {
   }
 
   const onApplyLook = (look: Look) => {
+    const before = docRef.current
     edit((d) => applyLook(d, look))
-    say(`${look.label} look applied. Your words, routes and pins stay as they were.`)
+    const now = docRef.current
+    // A circle, or words over the map, can hide part of a route that showed whole before.
+    const cut = fitsPage(before.frame, before.style, before.routes) && !fitsPage(now.frame, now.style, now.routes)
+    say(`${look.label} look applied. Your words, routes and pins stay as they were.${cut ? ' Part of a route is hidden in this look. Press F or Fit to see all of it.' : ''}`)
   }
 
   const onPickPlace = (r: PlaceResult) => {

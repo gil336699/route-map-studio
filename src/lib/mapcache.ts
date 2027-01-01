@@ -104,6 +104,8 @@ export function indexedDbCache(): MapCache {
         await new Promise<void>((resolve, reject) => {
           tx.oncomplete = () => resolve()
           tx.onerror = () => reject(tx.error)
+          // A full disk ends the transaction with an abort and no error, and the download waits for this.
+          tx.onabort = () => reject(tx.error)
         })
         const entries = await req(d.transaction('index').objectStore('index').getAll() as IDBRequest<Entry[]>)
         const old = entries.sort((a, b) => b.savedAt - a.savedAt).slice(KEEP)
