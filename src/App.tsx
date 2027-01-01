@@ -32,6 +32,7 @@ import type { Feature, LonLat, Pin, Place, Route, RouteItem } from './map/types'
 import type { EngineResponse } from './worker/messages'
 import type FootView from './foot/FootView'
 import type { Walk } from './foot/walk'
+import type LaceView from './lace/LaceView'
 
 type Tab = 'place' | 'route' | 'look' | 'text' | 'export'
 type SceneRes = Extract<EngineResponse, { type: 'scene' }>
@@ -63,6 +64,14 @@ interface Run {
   View: ComponentType<FootViewProps>
 }
 
+/** Laying a route with a shoelace: the streets, flat, and the view, which is loaded when it is first opened. */
+interface Laying {
+  nodes: Float64Array
+  links: Int32Array
+  View: ComponentType<ComponentProps<typeof LaceView>>
+}
+
+const PART_MISSING = 'That part of the app could not be loaded. Check your connection, save your project, then reload the page.'
 const TOO_WIDE = `Not everything fits: the map is at most ${MAX_KM} km wide, so part of a route is off the page.`
 
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'route-map'
@@ -411,9 +420,11 @@ export default function App() {
   // at the middle of the map, and what was run is one change for undo. It holds the line of route edits from
   // the press on the button until the run is over, so nothing can change the route under the runner.
   const [run, setRun] = useState<Run | null>(null)
+  /** The shoelace view is loading. Only one of the two opens. */
+  const openingLace = useRef(false)
   const startRun = () => {
     const id = selected?.id
-    if (!id || running.current) return
+    if (!id || running.current || openingLace.current) return
     const over = new Promise<void>((end) => { running.current = { end } })
     queue(async () => {
       try {
@@ -421,7 +432,7 @@ export default function App() {
         const last = route.points[route.points.length - 1]
         const { centerLon, centerLat } = docRef.current.frame
         const parts = await Promise.all([import('./foot/FootView'), import('./foot/walk')]).catch(() => null)
-        if (!parts) return say('That part of the app could not be loaded. Check your connection, save your project, then reload the page.', 'warn')
+        if (!parts) return say(PART_MISSING, 'warn')
         const g = await call({ type: 'ground', p: last ?? [centerLon, centerLat], on: !!last })
         if (g.type !== 'ground') return
         if (!g.start) return say(`No street is within 200 m of the ${last ? 'end of this route' : 'middle of the map'}, so there is nowhere to run from.`, 'warn')
@@ -448,8 +459,46 @@ export default function App() {
     running.current?.end()
   }
 
+  // Laying a route with a shoelace. Nothing changes until the route it found is used.
+  const [laying, setLaying] = useState<Laying | null>(null)
+  const openLace = async () => {
+    if (openingLace.current || running.current) return
+    openingLace.current = true
+    try {
+      const part = await import('./lace/LaceView').catch(() => null)
+      if (!part) return say(PART_MISSING, 'warn')
+      const { centerLon, centerLat } = docRef.current.frame
+      const g = await call({ type: 'ground', p: [centerLon, centerLat], on: false })
+      if (g.type !== 'ground') return
+      if (!g.links.length) return say('This map has no streets to run on. Download another area first.', 'warn')
+      setPicked(null)
+      setView('print')
+      setLaying({ nodes: g.nodes, links: g.links, View: part.default })
+    } finally {
+      openingLace.current = false
+    }
+  }
+  const closeLace = () => setLaying(null)
+  const laceRoute = (d: Doc) => {
+    const into = d.routes.find((r) => r.id === selected?.id)
+    return into && !into.route.points.length ? { into, item: into } : { into: null, item: nextRoute(d, lookIdOf(d.style, LOOKS) || 'vintage') }
+  }
+  const putLace = (route: Route, metres: number) => {
+    setLaying(null)
+    queue(async () => {
+      const d = docRef.current
+      const { into, item } = laceRoute(d)
+      if (into) setRoute(item.id, route, 'the route from the lace')
+      else change({ kind: 'add-route', item: { ...item, route }, index: d.routes.length, what: 'the route from the lace' }, (x) => ({ ...x, routes: [...x.routes, { ...item, route }] }))
+      setSelectedId(item.id)
+      document.querySelector('.stage')?.scrollIntoView({ block: 'start' })
+      say(`${into ? 'Your lace is' : `${item.name} is your lace:`} ${formatDistance(metres / 1000, d.style.distance.units).toLowerCase()} along the streets. Press D to drag its points, or Undo to take it off.`)
+    })
+  }
+
   const ops: RouteOps = {
     run: startRun,
+    lace: () => void openLace(),
     addRoute: () => {
       const d = docRef.current
       const r = nextRoute(d, lookIdOf(d.style, LOOKS) || 'vintage')
@@ -673,9 +722,9 @@ export default function App() {
 
   // Keyboard shortcuts. The handlers change every render, so the listener reads them from a ref.
   const letGoPoint = () => setPicked(null)
-  const keys = useRef({ undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint, endRun, closeQuickStart })
+  const keys = useRef({ undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint, endRun, closeLace, closeQuickStart })
   useEffect(() => {
-    keys.current = { undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint, endRun, closeQuickStart }
+    keys.current = { undo, redo, fit, saveProject, openProject, exportSvg, setTool, pickedIndex, removePicked, stepPoint, letGoPoint, endRun, closeLace, closeQuickStart }
   })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -708,11 +757,12 @@ export default function App() {
   }, [])
 
   // Back closes what is open, one thing at a time, before it leaves the app.
-  const layers = useMemo(() => [...(dialog ? [dialog] : []), ...(confirm ? ['confirm'] : []), ...(run ? ['run'] : [])], [dialog, confirm, run])
+  const layers = useMemo(() => [...(dialog ? [dialog] : []), ...(confirm ? ['confirm'] : []), ...(run ? ['run'] : []), ...(laying ? ['lace'] : [])], [dialog, confirm, run, laying])
   const backSteps = useRef<BackSteps | null>(null)
   useEffect(() => {
     const steps = new BackSteps(window.history, (left) => {
       if (!left.includes('run')) keys.current.endRun()
+      if (!left.includes('lace')) keys.current.closeLace()
       if (!left.includes('confirm')) setConfirm(null)
       if (!left.includes('help') && !left.includes('quickstart')) keys.current.closeQuickStart()
     })
@@ -812,6 +862,7 @@ export default function App() {
       {dialog === 'help' ? <HelpDialog onClose={() => setDialog(null)} onQuickStart={() => setDialog('quickstart')} /> : null}
       {confirm ? <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} /> : null}
       {run ? <run.View walk={run.walk} features={run.features} places={loaded?.places ?? NO_PLACES} style={doc.style} routes={doc.routes} index={doc.routes.findIndex((r) => r.id === run.id)} onDone={endRun} /> : null}
+      {laying && scene ? <laying.View nodes={laying.nodes} links={laying.links} svg={scene.svg} frame={scene.frame} map={scene.mapFrame} style={doc.style} paper={paper} color={laceRoute(doc).item.color} onUse={putLace} onClose={closeLace} /> : null}
       <TooltipLayer />
     </div>
   )

@@ -49,9 +49,10 @@ export function HelpDialog({ onClose, onQuickStart }: { onClose: () => void; onQ
           <h3>Tips</h3>
           <ul className="notes">
             <li>Ask the club for a GPX of each route. In Strava on the web, open the run, then the ⋯ menu, then Export GPX.</li>
-            <li>To change a drawn route, press D. Drag a point to move it, drag the line or a + to add a detour, and click a point to remove it. Only the stretch beside the point is drawn again.</li>
+            <li>To change a drawn route, press D. Drag a point to move it, drag the line or a + to add a detour, and click a point, then Remove point, to take it out. Only the stretches beside the point are drawn again.</li>
             <li>If drawing along roads takes a long way round, the app’s map may be missing a path there. Undo, switch to Straight, and click again.</li>
             <li>To feel how long a route is, try Run it with two fingers in the Route tab: tap left, right, left, right (or ← and →) and you run along the streets, 12 m a step. The run becomes part of the route.</li>
+            <li>To find a route by its shape, try Draw it with a shoelace, just below: the streets answer the lace on your table. The camera’s pictures stay on this device.</li>
             <li>Turn on a scale bar, a compass and the coordinates in the Text tab, then pick a corner of the map or the text band for them. The scale bar is always true to the map, and picks a new round length as you zoom.</li>
             <li>Many screen printers ask for lines of at least 1 pt, 2 pt for light ink on a dark shirt, and text of at least 8 pt. Some want more, so ask yours. The print check watches for both.</li>
             <li>Map data © OpenStreetMap contributors, under the Open Database License. A shirt should carry the credit and the address <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">openstreetmap.org/copyright</a>, on the print or its tag, and so should any packaging and the page that sells it.</li>

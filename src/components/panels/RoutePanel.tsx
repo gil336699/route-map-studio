@@ -20,6 +20,8 @@ export interface RouteOps {
   closeLoop: () => void
   /** Run the next stretch of the route with two fingers. */
   run: () => void
+  /** Lay a route with a shoelace in front of the camera. */
+  lace: () => void
   clear: () => void
   importRoute: () => void
   fit: () => void
@@ -115,7 +117,7 @@ export function RoutePanel({ doc, selectedId, onSelect, follow, setFollow, hasMa
         </div>
       </Group>
 
-      <Group title="Draw" hint={hasMap ? 'Press D, then click the map to add points. Drag a point to move it, drag the line to add a detour, click a point to remove it.' : 'Download a map first to draw along its roads. Straight lines work any time.'}>
+      <Group title="Draw" hint={hasMap ? 'Press D, then click the map to add points. Drag a point to move it, drag the line to add a detour, or click a point to take it out with Remove point.' : 'Download a map first to draw along its roads. Straight lines work any time.'}>
         <Segmented
           label="How clicks join points"
           value={follow ? 'roads' : 'straight'}
@@ -134,9 +136,11 @@ export function RoutePanel({ doc, selectedId, onSelect, follow, setFollow, hasMa
         </div>
         <Btn className="run-it" tip="Follow the streets close up, one step at a time: your fingers are the feet. It goes on from the end of the route." onClick={ops.run}
           disabledReason={hasMap ? undefined : 'Download a map first, so there are streets to run on.'}>Run it with two fingers</Btn>
+        <Btn className="run-it" tip="Lay a shoelace on the table, and the streets find the run most like it. With the camera or a photo, which stay on this device." onClick={ops.lace}
+          disabledReason={!hasMap ? 'Download a map first, so there are streets to run on.' : doc.routes.length >= 6 && pointsLeft ? 'Six routes is the most one map can show clearly.' : undefined}>Draw it with a shoelace</Btn>
       </Group>
 
-      <Group title="Landmarks near the routes" hint={!hasMap ? 'Download a map to find cafés, bakeries, museums, stations, fountains and more.' : !lines.length ? 'Draw a route to see what is along it.'
+      <Group title="Landmarks near the routes" hint={!hasMap ? 'Download a map to find cafés, bakeries, museums, stations, drinking water and more.' : !lines.length ? 'Draw a route to see what is along it.'
         : nearAll.length > LIST_MAX ? `The ${LIST_MAX} nearest of ${nearAll.length} within ${maxM} m. Tick the ones to show on the print.` : `${near.length} within ${maxM} m. Tick the ones to show on the print.`}>
         <div className="chips" role="group" aria-label="Kinds of landmark">
           {KINDS.map((k) => (
@@ -150,7 +154,7 @@ export function RoutePanel({ doc, selectedId, onSelect, follow, setFollow, hasMa
         <Segmented label="How far from the route" value={maxM} onChange={setMaxM} options={[
           { value: '100', label: '100 m', tip: 'Only places right on the route.' },
           { value: '200', label: '200 m', tip: 'Places within a short detour.' },
-          { value: '400', label: '400 m', tip: 'Places a block or two away.' },
+          { value: '400', label: '400 m', tip: 'Places about 5 minutes’ walk away.' },
         ]} />
         {near.length ? (
           <ul className="landmarks">

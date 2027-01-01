@@ -1,0 +1,43 @@
+/* Draw it with a shoelace: the print on one side, and what the camera sees on a glass card beside it. */
+.laceview {
+  position: fixed; inset: 0; z-index: 40; outline: none; overflow: hidden; display: grid; gap: var(--gap);
+  grid-template-columns: 1fr min(340px, 42vw); grid-template-rows: auto 1fr;
+  padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right)) max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+  background: radial-gradient(circle at 42% 42%, var(--stage-glow), var(--bg) 70%);
+}
+.lace-print { grid-row: 1 / 3; grid-column: 1; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+.lace-sheet { position: relative; width: min(100cqw, calc(100cqh * var(--ratio))); aspect-ratio: var(--ratio); overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 24px 60px rgba(0, 0, 0, 0.22); }
+.lace-sheet.held { cursor: grab; touch-action: none; }
+.lace-sheet.held:active { cursor: grabbing; }
+.lace-sheet { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.lace-sheet img, .lace-sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lace-sheet polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.lace-halo { stroke: rgba(0, 0, 0, 0.4); }
+.lace-line { stroke: #fff; }
+.lace-end { grid-row: 1; grid-column: 2; display: flex; justify-content: flex-end; gap: 8px; }
+.lace-end .btn { min-height: 44px; padding: 0 18px; font-size: 15px; }
+.lace-card { grid-row: 2; grid-column: 2; align-self: start; max-height: 100%; overflow-y: auto; border-radius: var(--r-panel); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+/* The card scrolls when it is short, and its parts never press into each other. */
+.lace-card > * { flex: none; }
+.lace-say { margin: 0; font-size: 14px; line-height: 1.4; min-height: 2.8em; }
+.lace-seen { display: grid; place-items: center; background: var(--control); border-radius: var(--r-group); overflow: hidden; height: min(230px, 30vh); }
+.lace-seen.off { display: none; }
+.lace-seen canvas { max-width: 100%; max-height: 100%; min-height: 0; display: block; transform-origin: 50%; width: 100%; height: 100%; object-fit: contain; }
+.lace-size { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lace-size strong { font-size: 20px; font-variant-numeric: tabular-nums; margin-right: auto; }
+/* An upright tablet or phone: the print above, the card below it. */
+@media (max-aspect-ratio: 1/1) {
+  .laceview { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
+  .lace-end { grid-row: 1; grid-column: 1; }
+  .lace-print { grid-row: 2; grid-column: 1; }
+  .lace-card { grid-row: 3; grid-column: 1; max-height: 52vh; }
+}
+@media (max-width: 600px) {
+  .lace-seen { height: min(170px, 20vh); }
+  .lace-card { padding: 12px; gap: 8px; }
+}
+@media (max-height: 480px) {
+  .lace-seen { height: 84px; }
+  .lace-card { padding: 10px 14px; gap: 6px; }
+  .lace-say { min-height: 0; font-size: 13px; }
+}

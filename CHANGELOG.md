@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.0 2027-01-01
+
+**New to try: Draw it with a shoelace**
+
+- In the Route tab, under Draw, **Draw it with a shoelace** lets you make a route without touching the map. Lay a shoelace on the table, point the camera at it, and the streets under it answer with the run most like its shape. Bend or turn the lace, and the run changes with it. Bring the ends together for a loop.
+- Drag the shape on the map to run somewhere else. **Shorter**, **Longer** and **Turn** change it. **Choose a photo** works without a camera, and a thick line drawn on paper works too. **Show me with a heart** needs nothing at all.
+- **Use this route** puts it on the map as a route like any other, with points to drag, and one Undo takes it off. Close, Esc or Back leave everything as it was. The browser asks before the camera starts, and no picture leaves your device. If you never open it, nothing in the app changes.
+
+**Fixed**
+
+- With the disk or the browser's storage full, a map download now ends and the map opens. Before, it waited for ever.
+- On a phone, a pinch in the Draw tool zooms the map also when a finger lands on the route. Before, it moved a point or added a detour, and the map did not zoom.
+- **Fit** keeps the whole route in sight in a circle frame and above words over the map. Before, a circle could cut its sides off and the words could cover its end. A new look that hides part of a route says so.
+- Pin names stay inside a circle frame where there is room, and off the map credit. Before, they could be cut off.
+- On a small print, such as a 4 × 4 in pocket, the scale bar and the compass stay clear of the map credit, and the key beside a big number stays clear of the subtitle. Before, they touched.
+- In dark mode, the letters on red buttons and on Clear are easier to read.
+- Some words were not right, and are now: the landmarks are drinking water, not fountains, and clicking a point picks it, so you can press Remove point.
+- Long landmark names show in full in the list. Before, they were cut short.
+
 ## 0.4.0 2026-12-29
 
 **New to try: Run it with two fingers**
